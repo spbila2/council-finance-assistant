@@ -91,6 +91,9 @@ class Settings:
         return self.environment == "local"
 
 
+MIN_PASSWORD_LENGTH = 12  # outside local; the one password the whole team shares
+
+
 def load_settings() -> Settings:
     provider = _env("MODEL_PROVIDER", "anthropic")
     api_key = _env("ANTHROPIC_API_KEY")
@@ -109,6 +112,8 @@ def load_settings() -> Settings:
             raise RuntimeError(f"Missing required variables outside local: {', '.join(missing)}")
         if app_password in ("council", "change-me") or len(app_secret) < 32:
             raise RuntimeError("APP_PASSWORD is a known default, or APP_SECRET is shorter than 32 characters")
+        if len(app_password) < MIN_PASSWORD_LENGTH:
+            raise RuntimeError(f"APP_PASSWORD is shorter than {MIN_PASSWORD_LENGTH} characters")
 
     database_url = _env("DATABASE_URL", "sqlite:///./local.db")
     # Railway's Postgres plugin hands out postgresql:// URLs; SQLAlchemy needs the driver name.
@@ -133,7 +138,7 @@ def load_settings() -> Settings:
         digest_webhook_url=_env("DIGEST_WEBHOOK_URL"),
         timezone=_env("TIMEZONE", "Asia/Jerusalem"),
         model_provider=provider,
-        session_hours=int(_env("SESSION_HOURS", "72")),
+        session_hours=int(_env("SESSION_HOURS", "12")),
         environment=environment,
     )
 

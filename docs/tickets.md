@@ -27,12 +27,13 @@ Format: **title** · label · done when.
 
 - Calibrating the made-up history: the line "הדפסת כתובות ושונות" shows 239% of its budget, and the owner chose to leave it.
 - Removing the test invoices from the live database: they are made up, so they stay.
-- Security review (docs/security-review.md): the two libraries stay on the CDN with SRI instead of being self-hosted, judged not worth the extra files. (Chunked bodies without a Content-Length were first left too, then fixed in PR 24: the body is read into memory before the login check.)
+- Security review (docs/security-review.md): nothing from it is left as "not worth it". The two libraries and chunked bodies were first left, and both were then fixed (self-hosted in static/vendor; PR 24).
 
 ## Later (not scheduled)
 
 - Alembic migrations once production data exists.
 - Per-user accounts and server-side session revocation, before real use (docs/security-review.md): a per-user `session_version` in the token, so logout cancels a copied cookie. A schema change, so Alembic comes first. Issues are disabled on the repository, so it is tracked here.
+- Upgrade DOMPurify from 3.1.6 (published advisories; docs/security-review.md, "פתוח"). pip-audit does not cover the files in static/vendor.
 - Conversation purge at 90 days.
 - A month-by-month budget, so "remaining this month" has an answer.
 - A real approval step for flagged invoices, done by a person in the app.

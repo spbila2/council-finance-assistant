@@ -1,2 +1,4 @@
 # Shell scripts run in bash (Git Bash on Windows), which rejects CRLF line endings.
 *.sh text eol=lf
+# Third-party files are kept byte for byte (their fingerprints are tested).
+static/vendor/*.js -text
