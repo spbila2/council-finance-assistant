@@ -1,5 +1,6 @@
 """OWASP Top 10 (2025) hardening: one test per finding of the security review (docs/security-review.md)."""
 import base64
+import hashlib
 import re
 from dataclasses import replace
 
@@ -105,10 +106,32 @@ def test_a_railway_deploy_without_app_env_is_production_not_local(monkeypatch):
 def test_security_headers_on_pages_static_files_and_the_api(client):
     for path in ("/", "/static/app.js", "/health"):
         h = client.get(path).headers
-        assert "script-src 'self' https://cdnjs.cloudflare.com" in h["content-security-policy"], path
+        assert "script-src 'self';" in h["content-security-policy"], path
+        assert "http" not in h["content-security-policy"], path  # no other host is allowed anything
         assert "frame-ancestors 'none'" in h["content-security-policy"]
         assert h["x-content-type-options"] == "nosniff" and h["x-frame-options"] == "DENY"
         assert h["referrer-policy"] == "no-referrer"
+
+
+def test_the_map_of_the_api_is_not_published(client):
+    for path in ("/openapi.json", "/docs", "/redoc"):
+        assert client.get(path).status_code == 404, path
+
+
+def test_production_refuses_a_short_team_password(monkeypatch):
+    base = dict(APP_ENV="production", MODEL_PROVIDER="fake", APP_SECRET="s" * 32)
+    for short in ("1234", "x" * (config.MIN_PASSWORD_LENGTH - 1)):
+        _env(monkeypatch, APP_PASSWORD=short, **base)
+        with pytest.raises(RuntimeError, match="shorter than 12"):
+            config.load_settings()
+    _env(monkeypatch, APP_PASSWORD="x" * config.MIN_PASSWORD_LENGTH, **base)
+    assert config.load_settings().environment == "production"
+
+
+def test_a_session_lasts_one_working_day(monkeypatch):
+    monkeypatch.delenv("SESSION_HOURS", raising=False)
+    _env(monkeypatch, APP_ENV="local", MODEL_PROVIDER="fake")
+    assert config.load_settings().session_hours == 12
 
 
 def test_health_is_public_and_says_nothing_about_the_setup(client):
@@ -116,12 +139,19 @@ def test_health_is_public_and_says_nothing_about_the_setup(client):
 
 
 # A05 Injection (XSS) and A03 supply chain -------------------------------------------------------------
-def test_scripts_from_the_cdn_are_pinned_with_integrity_hashes(client):
-    tags = re.findall(r"<script[^>]+cdnjs[^>]*>", client.get("/").text, re.S)
-    assert len(tags) == 2  # marked and DOMPurify
-    for tag in tags:
-        assert re.search(r'integrity="sha384-[A-Za-z0-9+/=]{64}"', tag) and 'crossorigin="anonymous"' in tag
-        assert re.search(r"/\d+\.\d+\.\d+/", tag)  # an exact version, never "latest"
+VENDOR = {  # file -> the fingerprint of the published release
+    "marked-12.0.2.min.js": "/TQbtLCAerC3jgaim+N78RZSDYV7ryeoBCVqTuzRrFec2akfBkHS7ACQ3PQhvMVi",
+    "purify-3.5.1.min.js": "0wW2WsM7JTc/TTsxe+kNSzU+dvZH64ADzDeTAofsegjyZ0zHFqR13c2PNlRYidAV",
+}
+
+
+def test_every_script_is_our_own_file_and_the_libraries_are_the_published_ones(client):
+    sources = re.findall(r'<script[^>]+src="([^"]+)"', client.get("/").text)
+    assert sources and all(src.startswith("/static/") for src in sources)
+    for name, fingerprint in VENDOR.items():
+        assert f"/static/vendor/{name}" in sources
+        served = client.get(f"/static/vendor/{name}").content
+        assert base64.b64encode(hashlib.sha384(served).digest()).decode() == fingerprint
 
 
 def test_the_ui_cleans_the_model_reply_before_it_becomes_html(client):

@@ -75,7 +75,7 @@ Six names are secrets or carry one. Their values live in Railway's Variables tab
 
 | Name | What it is | Where the value comes from | Set on |
 |---|---|---|---|
-| `APP_PASSWORD` | the one team password everyone types at login (spec.md §1); compared byte for byte in `app/auth.py` | chosen by the finance manager | `web`; `digest` by reference |
+| `APP_PASSWORD` | the one team password everyone types at login (spec.md §1); at least 12 characters, or the service refuses to start; compared byte for byte in `app/auth.py` | chosen by the finance manager | `web`; `digest` by reference |
 | `APP_SECRET` | signs the session cookie; 32+ random characters | generated, section 3.4 | `web`; `digest` by reference |
 | `ANTHROPIC_API_KEY` | the model key | https://platform.claude.com/settings/keys | `web`; `digest` by reference; optionally a second copy as a GitHub Actions secret so CI runs the evals |
 | `CRON_SECRET` | guards `POST /internal/digest`, the by-hand way to run the digest (header `X-Cron-Secret`); without it that endpoint always answers 401 | generated, section 3.4 | `web`; `digest` by reference |
@@ -100,7 +100,7 @@ Optional in the code (`app/config.py` has the same defaults), but set them anywa
 | `TIMEZONE` | `Asia/Jerusalem` | the local day for the cap, and which day the digest calls "yesterday" |
 | `PYTHONUNBUFFERED` | `1` | so `print` reaches Railway's logs at once; the digest's six lines depend on it |
 | `MAX_TOKENS` | not set (2048) | model output cap |
-| `SESSION_HOURS` | not set (72) | cookie lifetime |
+| `SESSION_HOURS` | not set (12) | cookie lifetime |
 
 Never set on Railway: `MODEL_PROVIDER` (tests only; `fake` answers with scripted replies), `PORT` (Railway injects it and the start command reads `$PORT`), anything starting with `RAILWAY_` (injected).
 
@@ -327,7 +327,7 @@ Do not set the start command, health check, cron schedule or restart policy by h
 
 **Change a variable.** Dashboard → edit → **Deploy**, or `railway variable set NAME=value --service web`, which redeploys `web` at once unless you pass `--skip-deploys`. The digest reads its `${{web.NAME}}` references at its next run. `MODEL` and `MODEL_EFFORT` need an eval run before and after.
 
-**Rotate a secret.** runbook.md, "A key leaked". Order: new value at the source (the Anthropic console, or a random value as in section 3.4), set it on `web` (the digest follows by reference), redeploy, and only then clean Git history if it was in a commit. Rotating `APP_SECRET` signs everyone out. Rotating `APP_PASSWORD` changes only what new logins must type; existing cookies stay valid for up to 72 hours. Rotating `CRON_SECRET` means telling whoever calls `/internal/digest`.
+**Rotate a secret.** runbook.md, "A key leaked". Order: new value at the source (the Anthropic console, or a random value as in section 3.4), set it on `web` (the digest follows by reference), redeploy, and only then clean Git history if it was in a commit. Rotating `APP_SECRET` signs everyone out. Rotating `APP_PASSWORD` changes only what new logins must type; existing cookies stay valid until they expire (12 hours). Rotating `CRON_SECRET` means telling whoever calls `/internal/digest`.
 
 **Roll back.** Dashboard → `web` → **Deployments** → the previous green deploy → **Redeploy** (runbook, "App is down"). From the CLI, `railway redeploy --service web --yes` redeploys only the latest build, and `railway redeploy --service web --commit <sha> --yes` deploys one specific commit once (needs GitHub access).
 

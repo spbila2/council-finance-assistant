@@ -44,7 +44,8 @@ log = logging.getLogger("app.security")
 HEARTBEAT_SECONDS = 8  # how long a chat stream may stay silent before a keep-alive line goes out
 
 
-app = FastAPI(title="Council Finance Assistant", version="0.1.0", lifespan=lifespan, docs_url=None, redoc_url=None)
+app = FastAPI(title="Council Finance Assistant", version="0.1.0", lifespan=lifespan, docs_url=None, redoc_url=None,
+              openapi_url=None)
 class RevalidatedStatic(StaticFiles):
     """Static files with `Cache-Control: no-cache`: the browser keeps a copy but asks, with the ETag, before using it.
     Without this a phone keeps an old app.js or styles.css for hours after a deploy (the file's Last-Modified is
@@ -56,9 +57,9 @@ class RevalidatedStatic(StaticFiles):
         return response
 
 
-# Content-Security-Policy: our own files, plus the two pinned scripts from cdnjs (each also carries an integrity
-# hash in index.html). Nothing inline, no framing, no form posts elsewhere.
-CSP = ("default-src 'self'; script-src 'self' https://cdnjs.cloudflare.com; style-src 'self'; "
+# Content-Security-Policy: our own files only (the two libraries are served from static/vendor). Nothing inline,
+# no other host, no framing, no form posts elsewhere.
+CSP = ("default-src 'self'; script-src 'self'; style-src 'self'; "
        "img-src 'self' data: blob:; connect-src 'self'; object-src 'none'; base-uri 'self'; "
        "form-action 'self'; frame-ancestors 'none'")
 MAX_BODY_BYTES = (settings.max_upload_mb + 2) * 1024 * 1024  # an image plus its base64 overhead and some text
