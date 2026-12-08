@@ -33,7 +33,7 @@ Format: **title** · label · done when.
 
 - Alembic migrations once production data exists.
 - Per-user accounts and server-side session revocation, before real use (docs/security-review.md): a per-user `session_version` in the token, so logout cancels a copied cookie. A schema change, so Alembic comes first. Issues are disabled on the repository, so it is tracked here.
-- Upgrade DOMPurify from 3.1.6 (published advisories; docs/security-review.md, "פתוח"). pip-audit does not cover the files in static/vendor.
+- A CI check for known advisories in `static/vendor` (pip-audit covers Python only; DOMPurify 3.1.6 had many before the upgrade to 3.5.1).
 - Conversation purge at 90 days.
 - A month-by-month budget, so "remaining this month" has an answer.
 - A real approval step for flagged invoices, done by a person in the app.

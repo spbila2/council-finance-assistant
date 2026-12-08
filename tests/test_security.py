@@ -141,7 +141,7 @@ def test_health_is_public_and_says_nothing_about_the_setup(client):
 # A05 Injection (XSS) and A03 supply chain -------------------------------------------------------------
 VENDOR = {  # file -> the fingerprint of the published release
     "marked-12.0.2.min.js": "/TQbtLCAerC3jgaim+N78RZSDYV7ryeoBCVqTuzRrFec2akfBkHS7ACQ3PQhvMVi",
-    "purify-3.1.6.min.js": "+VfUPEb0PdtChMwmBcBmykRMDd+v6D/oFmB3rZM/puCMDYcIvF968OimRh4KQY9a",
+    "purify-3.5.1.min.js": "0wW2WsM7JTc/TTsxe+kNSzU+dvZH64ADzDeTAofsegjyZ0zHFqR13c2PNlRYidAV",
 }
 
 
